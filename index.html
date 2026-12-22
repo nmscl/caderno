@@ -62,14 +62,14 @@ const DATAS=[
 ['2027-07-15','',[9],'Pautas das provas finais · 1.ª fase',''],
 ['2027-07-20','',[12],'Exame de Português, Português Língua Segunda e PLNM · 2.ª fase','9h30'],
 ['2027-07-20','',[11],'Exame de Inglês · 2.ª fase','14h00'],
-['2027-07-21','',[9],'Prova final de Português, Português Língua Segunda e PLNM · 2.ª fase','9h30 (turno 2: 12h00)'],
+['2027-07-21','',[9],'Prova final de Português, Português Língua Segunda e PLNM · 2.ª fase','9h30'],
 ['2027-07-21','',[11],'Exames de Física e Química A e Literatura Portuguesa · 2.ª fase','9h30'],
 ['2027-07-21','',[11],'Exames de Economia A, História da Cultura e das Artes e Latim · 2.ª fase','14h00'],
 ['2027-07-22','',[11,12],'Exames de Matemática A (12.º), Matemática B e MACS (11.º) · 2.ª fase','9h30'],
 ['2027-07-22','',[11],'Exame de Filosofia · 2.ª fase','14h00'],
 ['2027-07-23','',[11,12],'Exames de História A (12.º), História B e Biologia e Geologia (11.º) · 2.ª fase','9h30'],
 ['2027-07-23','',[11],'Exames de Geometria Descritiva A, Alemão, Espanhol, Francês, Italiano e Mandarim · 2.ª fase','14h00'],
-['2027-07-26','',[9],'Prova final de Matemática · 2.ª fase','9h30 (turno 2: 12h00)'],
+['2027-07-26','',[9],'Prova final de Matemática · 2.ª fase','9h30'],
 ['2027-07-26','',[11,12],'Exames de Desenho A (12.º) e Geografia A (11.º) · 2.ª fase','9h30'],
 ['2027-08-05','',[9],'Pautas das provas finais · 2.ª fase',''],
 ['2027-08-06','',[11,12],'Pautas dos exames nacionais · 2.ª fase','']
@@ -78,7 +78,7 @@ const REGRAS=[
 ['1.º ciclo',['Menções Muito Bom, Bom, Suficiente e Insuficiente, com apreciação descritiva. TIC não tem menção.','No 1.º ano, os 1.º e 2.º períodos podem ter só apreciação descritiva.','Não é aprovado no final do ciclo quem tiver Insuficiente a Português e a Matemática, ou a uma delas e a mais duas disciplinas.']],
 ['2.º e 3.º ciclos',['Níveis de 1 a 5 em todas as disciplinas, incluindo Cidadania e Desenvolvimento.','Não é aprovado no final do ciclo quem tiver nível inferior a 3 a Português e a Matemática, ou a três ou mais disciplinas.','No 9.º ano, a prova final vale 30% da classificação final de Português e de Matemática.']],
 ['Provas ModA (4.º e 6.º anos)',['São obrigatórias, mas o resultado não conta para a classificação do aluno.','Não as registe como tarefa com peso na nota do período.']],
-['Secundário (científico-humanísticos)',['Escala de 0 a 20 valores. Cidadania e Desenvolvimento não tem classificação.','Três exames nacionais: Português e mais dois à escolha do aluno. Cada exame vale 25% da classificação final da disciplina.','Aprovação com 10 valores ou mais e pelo menos 8 valores no último ano das disciplinas plurianuais.','Na média do curso, as disciplinas trienais têm peso 3, as bienais 2 e as anuais 1.']],
+['Secundário (científico-humanísticos)',['Escala de 0 a 20 valores. Cidadania e Desenvolvimento não tem classificação.','Três exames nacionais: Português e mais dois à escolha do aluno. Cada exame vale 25% da classificação final da disciplina.','Aprovação com 10 valores ou mais e pelo menos 8 valores no último ano das disciplinas plurianuais.','Sem 10 valores de classificação interna e 8 no último ano, o exame é feito como autoproposto e vale 100%.','Na média do curso, as disciplinas trienais têm peso 3, as bienais 2 e as anuais 1.']],
 ['Português Língua Não Materna no secundário',['Nos níveis zero, A1 e A2, a avaliação interna pode ser só descritiva. Use «Registar apenas síntese descritiva» na decisão do período.']]
 ];
 const DIPLOMAS=[
@@ -126,8 +126,11 @@ function resultado(c,d,aluno){
  if(notas.includes(null))return {texto:'Pendente',nota:'Faltam classificações anuais.'};
  const cif=mediaAnuais(notas),ultimo=notas.at(-1),minimo=notas.length===1||ultimo>=8;
  if(exame===null&&/^(portugues|plnm)/.test(simples(c.disciplina)))return {texto:'Pendente',nota:'CIF '+cif+'. O exame de Português é obrigatório.'};
- const cfd=cfdSecundario(cif,exame),aprovado=cfd>=10&&minimo;
- return {texto:cfd+' valores',nota:'CIF '+cif+(exame===null?' · sem exame':'')+' · '+(aprovado?'Aprovado':minimo?'Não aprovado':'Não aprovado: menos de 8 no último ano')};
+ /* Sem 10 de CIF e 8 no último ano, o aluno só faz exame como autoproposto e conta apenas o exame. */
+ if(cif<10||!minimo)return exame===null?{texto:cif+' valores',nota:'CIF '+cif+' · Não aprovado'+(minimo?'':': menos de 8 no último ano')}
+  :{texto:exame+' valores',nota:'Autoproposto: conta só o exame · '+(exame>=10?'Aprovado':'Não aprovado')};
+ const cfd=cfdSecundario(cif,exame),aprovado=cfd>=10;
+ return {texto:cfd+' valores',nota:'CIF '+cif+(exame===null?' · sem exame':'')+' · '+(aprovado?'Aprovado':'Não aprovado')};
 }
 function campo(aluno,nome,valor,max,min,sugestao,rotulo){return `<input type="number" inputmode="numeric" step="1" min="${min}" max="${max}" data-prov-aluno="${esc(aluno.id)}" data-prov-campo="${nome}" value="${esc(valor??'')}" placeholder="${esc(sugestao??'')}" aria-label="${esc(rotulo+' de '+aluno.nome)}">`;}
 function classificacao(c){
@@ -139,7 +142,7 @@ function classificacao(c){
   return `<tr><td>${esc(a.numero)} · ${esc(a.nome)}</td>${celulas}<td data-prov-final="${esc(a.id)}"><strong>${esc(f.texto)}</strong><small>${esc(f.nota)}</small></td></tr>`;}).join('');
  const cabecalho=t==='basico'?'<th scope="col">Interna (1–5)</th><th scope="col">Prova final (0–100%)</th>':anos.map(n=>`<th scope="col">${n} ano (0–20)</th>`).join('')+'<th scope="col">Exame (0–20)</th>';
  return `<details data-prov="final" ${abertos.has('final')?'open':''}><summary>Classificação final com ${t==='basico'?'prova final':'exame nacional'}<small>${esc(c.turma)} · ${esc(c.disciplina)}</small></summary><div class="elo-prov-corpo">
-<p>${t==='basico'?'A classificação final junta 70% da classificação interna e 30% da prova final, convertida para níveis de 1 a 5. Aplica-se à 1.ª fase.':'A classificação interna (CIF) é a média das classificações anuais. Com exame, a classificação final junta 75% da CIF e 25% do exame. Só para cursos científico-humanísticos. Deixe o exame em branco se o aluno não o fizer nesta disciplina.'} ${t==='basico'||anos.some(n=>Number(n.slice(0,2))===c.ano)?'Quando já existe, a decisão registada no 3.º período aparece a cinzento e é usada no cálculo.':''}</p>
+<p>${t==='basico'?'A classificação final junta 70% da classificação interna e 30% da prova final, convertida para níveis de 1 a 5. Aplica-se à 1.ª fase.':'A classificação interna (CIF) é a média das classificações anuais. Com exame, a classificação final junta 75% da CIF e 25% do exame. Sem 10 valores de CIF e 8 no último ano, o aluno faz exame como autoproposto e conta só o exame. Só para cursos científico-humanísticos. Deixe o exame em branco se o aluno não o fizer nesta disciplina.'} ${t==='basico'||anos.some(n=>Number(n.slice(0,2))===c.ano)?'Quando já existe, a decisão registada no 3.º período aparece a cinzento e é usada no cálculo.':''}</p>
 ${t==='secundario'?`<label>Duração da disciplina <select data-prov-duracao>${Object.keys(DURACOES).filter(k=>c.ano===12||k==='bienal').map(k=>`<option value="${k}" ${d.duracao===k?'selected':''}>${k[0].toUpperCase()+k.slice(1)}</option>`).join('')}</select></label>`:''}
 <div class="elo-prov-tabela"><table><thead><tr><th scope="col">Aluno</th>${cabecalho}<th scope="col">Classificação final</th></tr></thead><tbody>${linhas}</tbody></table></div>
 <div class="elo-prov-pe"><p data-prov-estado role="status">${rascunhos[c.chave]?'Há valores por guardar.':c.guardado?'Valores guardados.':''}</p><button type="button" class="btn primary" data-prov-guardar>Guardar classificações</button></div></div></details>`;
